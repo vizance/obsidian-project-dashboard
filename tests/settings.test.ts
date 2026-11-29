@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { LEGACY_CATEGORIES } from '../src/core/config';
 import { classify } from '../src/core/scan';
 import {
 	addCalendar,
 	addClassificationRule,
 	DEFAULT_CLASSIFICATION_RULES,
+	LEGACY_CLASSIFICATION_RULES,
 	defaultSettings,
 	moveClassificationRule,
 	normalizePluginData,
@@ -16,6 +18,13 @@ import {
 	type CalendarSetting,
 	type ClassificationRule,
 } from '../src/core/settings';
+
+const LEGACY_IDS = ['corporate', 'online_course', 'coaching', 'publishing', 'sponsorship', 'life', 'other'];
+const THREE_DEFAULT_RULES = [
+	{ text: '工作', category: 'work' },
+	{ text: '學習', category: 'study' },
+	{ text: '生活', category: 'life' },
+];
 
 const TEN_DEFAULT_RULES = [
 	{ text: '企業內訓', category: 'corporate' },
@@ -31,18 +40,20 @@ const TEN_DEFAULT_RULES = [
 ];
 
 describe('defaultSettings', () => {
-	it('lists the ten default classification rules in the spec order', () => {
-		expect(defaultSettings().classificationRules).toEqual(TEN_DEFAULT_RULES);
-		expect(DEFAULT_CLASSIFICATION_RULES).toEqual(TEN_DEFAULT_RULES);
+	it('lists the three new default rules and ten legacy rules in the spec order', () => {
+		expect(defaultSettings().classificationRules).toEqual(THREE_DEFAULT_RULES);
+		expect(DEFAULT_CLASSIFICATION_RULES).toEqual(THREE_DEFAULT_RULES);
+		expect(LEGACY_CLASSIFICATION_RULES).toEqual(TEN_DEFAULT_RULES);
 	});
 });
 
 describe('normalizePluginData', () => {
-	// Scenario: First run uses the defaults.
-	it('uses the defaults when the plugin data has no settings key', () => {
+	// 已存在外掛資料但缺少設定時，升級仍保留原本分類。
+	it('uses the earlier defaults when the plugin data has no settings key', () => {
 		const data = normalizePluginData({ categoryOverrides: { 'P-2026 範例專案 A': 'life' } });
 		expect(data.settings).toEqual({
 			projectFolder: 'Projects',
+			categories: LEGACY_CATEGORIES,
 			classificationRules: TEN_DEFAULT_RULES,
 			excludedProjects: [],
 			scheduleWeekday: 5,
@@ -138,6 +149,7 @@ describe('normalizeSettings — field normalization', () => {
 		});
 		expect(settings).toEqual({
 			projectFolder: 'Work/Projects',
+			categories: LEGACY_CATEGORIES,
 			classificationRules: TEN_DEFAULT_RULES,
 			excludedProjects: ['範例草稿'],
 			scheduleWeekday: 5,
@@ -191,9 +203,9 @@ describe('the returned settings never share arrays with the defaults', () => {
 		first.classificationRules[0]!.text = '改掉了';
 		first.excludedProjects.push('範例草稿');
 
-		expect(defaultSettings().classificationRules).toEqual(TEN_DEFAULT_RULES);
+		expect(defaultSettings().classificationRules).toEqual(THREE_DEFAULT_RULES);
 		expect(defaultSettings().excludedProjects).toEqual([]);
-		expect(DEFAULT_CLASSIFICATION_RULES).toEqual(TEN_DEFAULT_RULES);
+		expect(DEFAULT_CLASSIFICATION_RULES).toEqual(THREE_DEFAULT_RULES);
 	});
 
 	it('does not let a mutated normalized result change the defaults', () => {
@@ -313,21 +325,21 @@ describe('Moving a rule up changes the result', () => {
 			{ text: '內訓', category: 'corporate' },
 		];
 		const name = 'P-2026 範例內訓課程';
-		expect(classify(name, {}, rules)).toBe('online_course');
+		expect(classify(name, {}, rules, LEGACY_IDS)).toBe('online_course');
 
 		const moved = normalizeSettings({ classificationRules: moveClassificationRule(rules, 1, -1) }).classificationRules;
 		expect(moved).toEqual([
 			{ text: '內訓', category: 'corporate' },
 			{ text: '課程', category: 'online_course' },
 		]);
-		expect(classify(name, {}, moved)).toBe('corporate');
+		expect(classify(name, {}, moved, LEGACY_IDS)).toBe('corporate');
 	});
 });
 
 // Scenario: A new empty rule survives a save（dashboard-settings）。
 describe('A new empty rule survives a save', () => {
 	it('keeps the empty rule as the last row and classifies exactly as before', () => {
-		const before = defaultSettings().classificationRules;
+		const before = LEGACY_CLASSIFICATION_RULES.map((rule: ClassificationRule) => ({ ...rule }));
 		const added = addClassificationRule(before);
 
 		// 存檔與重新載入都經過同一套檢查，空白的那一列仍在最後。
@@ -336,7 +348,7 @@ describe('A new empty rule survives a save', () => {
 		expect(reloaded[reloaded.length - 1]).toEqual({ text: '', category: 'other' });
 
 		for (const name of ['P-2026 範例內訓課程', 'P-2026 範例專案 A', 'P-2026 生活紀錄']) {
-			expect(classify(name, {}, reloaded)).toBe(classify(name, {}, before));
+			expect(classify(name, {}, reloaded, LEGACY_IDS)).toBe(classify(name, {}, before, LEGACY_IDS));
 		}
 	});
 });

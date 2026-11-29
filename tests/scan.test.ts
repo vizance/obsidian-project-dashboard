@@ -14,14 +14,14 @@ import {
 	stripStatus,
 	type ProjectStatus,
 } from '../src/core/scan';
-import { defaultSettings, type ClassificationRule, type DashboardSettings } from '../src/core/settings';
+import { defaultSettings, LEGACY_CLASSIFICATION_RULES, normalizeSettings, type ClassificationRule, type DashboardSettings } from '../src/core/settings';
 
 // 兩種週六規則：預設（關）與開啟。開啟是維護者目前在用的值。
 const SAT_OFF = { saturdayCountsAsNextWeek: false };
 const SAT_ON = { saturdayCountsAsNextWeek: true };
 
 function settingsWith(partial: Partial<DashboardSettings>): DashboardSettings {
-	return { ...defaultSettings(), ...partial };
+	return normalizeSettings(partial);
 }
 
 describe('detectStatus', () => {
@@ -88,20 +88,21 @@ describe('parseFrontmatter', () => {
 });
 
 describe('classify', () => {
-	const defaultRules = defaultSettings().classificationRules;
+	const defaultRules = LEGACY_CLASSIFICATION_RULES;
+	const categoryIds = ['corporate', 'online_course', 'coaching', 'publishing', 'sponsorship', 'life', 'other'];
 
 	it('applies a full-name override with the highest priority', () => {
 		const overrides = { 'P-2026 範例：家庭生活專案 @小明 @小美': 'life' };
-		expect(classify('P-2026 範例：家庭生活專案 @小明 @小美', overrides, defaultRules)).toBe('life');
+		expect(classify('P-2026 範例：家庭生活專案 @小明 @小美', overrides, defaultRules, categoryIds)).toBe('life');
 	});
 
 	it('does not apply an override to a different project name', () => {
 		const overrides = { 'P-2026 範例：家庭生活專案 @小明 @小美': 'life' };
-		expect(classify('P-2026 其他專案', overrides, defaultRules)).toBe('other');
+		expect(classify('P-2026 其他專案', overrides, defaultRules, categoryIds)).toBe('other');
 	});
 
 	it('ignores an override whose category is not a known key', () => {
-		expect(classify('P-2026 範例專案 A', { 'P-2026 範例專案 A': 'unknown' }, defaultRules)).toBe('other');
+		expect(classify('P-2026 範例專案 A', { 'P-2026 範例專案 A': 'unknown' }, defaultRules, categoryIds)).toBe('other');
 	});
 
 	// Example: rule order（dashboard-category-override），一列一個測試。
@@ -112,12 +113,12 @@ describe('classify', () => {
 		['出版 only', [{ text: '出版', category: 'publishing' }], 'other'],
 		['no rules', [], 'other'],
 	])('rule order (%s) -> %s', (_name, rules, expected) => {
-		expect(classify('P-2026 範例內訓課程', {}, rules)).toBe(expected);
+		expect(classify('P-2026 範例內訓課程', {}, rules, categoryIds)).toBe(expected);
 	});
 
 	it('classifies with the default rules', () => {
-		expect(classify('P-2026 線上課程製作', {}, defaultRules)).toBe('online_course');
-		expect(classify('P-2026 隨便一個名字', {}, defaultRules)).toBe('other');
+		expect(classify('P-2026 線上課程製作', {}, defaultRules, categoryIds)).toBe('online_course');
+		expect(classify('P-2026 隨便一個名字', {}, defaultRules, categoryIds)).toBe('other');
 	});
 });
 
