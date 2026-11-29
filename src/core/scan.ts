@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_KEYS } from './config';
+import { OTHER_CATEGORY_ID } from './config';
 import type { ClassificationRule, DashboardSettings } from './settings';
 import { cleanTaskText, parseTaskLines, type TaskLine } from './task-lines';
 import { weekOfTaskDate, type WeekRules } from './weeks';
@@ -129,17 +129,18 @@ export function classify(
 	name: string,
 	overrides: Record<string, string> | null | undefined,
 	rules: readonly ClassificationRule[],
+	categoryIds: readonly string[],
 ): string {
 	if (overrides) {
 		const cat = overrides[name];
-		if (cat !== undefined && CATEGORY_KEYS.includes(cat)) return cat;
+		if (cat !== undefined && categoryIds.includes(cat)) return cat;
 	}
 	for (const rule of rules) {
 		// 文字空白的規則會符合每個名稱，所以跳過；它只是設定頁上還沒填的那一列。
 		if (rule.text === '') continue;
 		if (name.includes(rule.text)) return rule.category;
 	}
-	return 'other';
+	return OTHER_CATEGORY_ID;
 }
 
 export function parseDateStr(s: string | undefined | null): string | null {
@@ -230,8 +231,10 @@ export function scanProjectNote(input: ScanInput, ctx: ScanContext): ProjectReco
 	const fm = parseFrontmatter(text);
 
 	const status = detectStatus(input.filename);
-	const category = classify(cleanName, ctx.overrides, settings.classificationRules);
-	const color = CATEGORIES[category]!.color;
+	const categoryIds = settings.categories.map((entry) => entry.id);
+	const classified = classify(cleanName, ctx.overrides, settings.classificationRules, categoryIds);
+	const category = categoryIds.includes(classified) ? classified : OTHER_CATEGORY_ID;
+	const color = settings.categories.find((entry) => entry.id === category)!.color;
 
 	const taskDatesRaw = parseTaskDates(text);
 	const taskDates = Array.from(new Set(taskDatesRaw)).sort();

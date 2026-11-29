@@ -1,17 +1,21 @@
 import { Platform, PluginSettingTab, Setting, TFolder, setTooltip, type App } from 'obsidian';
 import { isCalendarAddress } from './core/calendar';
-import { CATEGORIES, CATEGORY_KEYS } from './core/config';
+import { OTHER_CATEGORY_ID } from './core/config';
 import {
 	addCalendar,
+	addCategory,
 	addClassificationRule,
 	CALENDAR_SECRET_PREFIX,
 	calendarColor,
 	calendarLinkPlaceholder,
+	categoryDisplayName,
 	generateCalendarSecretId,
 	moveClassificationRule,
 	removeCalendar,
+	removeCategory,
 	removeClassificationRule,
 	replaceCalendar,
+	replaceCategory,
 	replaceClassificationRule,
 	weekdayFromOption,
 	type DashboardSettings,
@@ -45,6 +49,7 @@ export class DashboardSettingTab extends PluginSettingTab {
 
 		this.containerEl.empty();
 		this.buildProjectNotesSection();
+		this.buildCategoriesSection();
 		this.buildClassificationSection();
 		this.buildDateRulesSection();
 		this.buildCalendarSection();
@@ -113,9 +118,53 @@ export class DashboardSettingTab extends PluginSettingTab {
 		hintEl.hidden = this.app.vault.getAbstractFileByPath(folder) instanceof TFolder;
 	}
 
-	private buildClassificationSection(): void {
+	private buildCategoriesSection(): void {
 		new Setting(this.containerEl)
 			.setName('Categories')
+			.setDesc(`Each project goes into one category. Give each category a name and a color. Any name works, including Chinese. Projects that match no rule go into the last category. You can rename it, but you can't delete it. Deleting a category also deletes its rules.`)
+			.setHeading();
+
+		this.settings.categories.forEach((category, index) => {
+			const row = new Setting(this.containerEl);
+			row.settingEl.addClass('pd-category-row');
+			row.addText((text) => {
+				text.setPlaceholder('Category name')
+					.setValue(category.name)
+					.onChange((name) => {
+						this.patch({ categories: replaceCategory(this.settings.categories, index, { name }) });
+					});
+			});
+			row.addColorPicker((picker) => {
+				picker.setValue(category.color).onChange((color) => {
+					this.patch({ categories: replaceCategory(this.settings.categories, index, { color }) });
+				});
+			});
+			const colorInput = row.controlEl.querySelector<HTMLInputElement>('input[type="color"]');
+			if (colorInput) {
+				setTooltip(colorInput, 'Color');
+				colorInput.setAttribute('aria-label', 'Color');
+			}
+			if (category.id !== OTHER_CATEGORY_ID) {
+				row.addExtraButton((button) => {
+					button.setIcon('trash')
+						.setTooltip('Delete')
+						.onClick(() => {
+							this.patchAndRedraw(removeCategory(this.settings, category.id));
+						});
+				});
+			}
+		});
+
+		new Setting(this.containerEl).addButton((button) => {
+			button.setButtonText('Add a category').onClick(() => {
+				this.patchAndRedraw({ categories: addCategory(this.settings.categories) });
+			});
+		});
+	}
+
+	private buildClassificationSection(): void {
+		new Setting(this.containerEl)
+			.setName('Category rules')
 			.setDesc(`If a project's name has the words on the left, it goes into the category on the right. The rules are checked from top to bottom, and the first one that matches wins. A category you pick by hand on the dashboard always beats these rules.`)
 			.setHeading();
 
@@ -131,7 +180,9 @@ export class DashboardSettingTab extends PluginSettingTab {
 					});
 			});
 			row.addDropdown((dropdown) => {
-				for (const key of CATEGORY_KEYS) dropdown.addOption(key, CATEGORIES[key]!.label);
+				this.settings.categories.forEach((category, position) => {
+					dropdown.addOption(category.id, categoryDisplayName(category, position + 1));
+				});
 				dropdown.setValue(rule.category).onChange((value) => {
 					this.patch({ classificationRules: replaceClassificationRule(this.settings.classificationRules, index, { category: value }) });
 				});

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // 'obsidian' resolve to this same file at runtime, so instances constructed here
 // are `instanceof` the same TFile/TFolder that src/vault-source.ts checks against.
 import { Plugin, TFile, TFolder, Vault } from './stubs/obsidian';
-import { defaultSettings, type DashboardSettings } from '../src/core/settings';
+import { defaultSettings, normalizeSettings, type DashboardSettings } from '../src/core/settings';
 import { VaultSource } from '../src/vault-source';
 
 const FOLDER = 'Projects';
@@ -102,12 +102,13 @@ describe('VaultSource.scan', () => {
 		addProjectFile(vault, '🚧 P-2026 範例內訓課程.md', '');
 		addProjectFile(vault, '🚧 P-2026 範例草稿.md', '');
 
-		const holder = settingsHolder();
+		// 用 0.7.0 以前的設定（沒有 categories）：舊七類與十條舊規則裡才有 corporate 與 online_course。
+		const holder = { settings: { ...normalizeSettings({}), projectFolder: FOLDER } };
 		const source = new VaultSource(vault, () => ({}), () => holder.settings);
 
 		const first = await source.scan('2026-10-25');
 		if (first.status !== 'ok') throw new Error('unreachable');
-		// 預設規則：`內訓` 排在 `課程` 之前。
+		// 舊預設規則：`內訓` 排在 `課程` 之前。
 		expect(first.projects.map((p) => [p.name, p.category])).toEqual([
 			['P-2026 範例內訓課程', 'corporate'],
 			['P-2026 範例草稿', 'other'],

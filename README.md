@@ -51,7 +51,7 @@ For example, save this as `🚧 P-20261102 範例專案.md`:
 - [ ] 寄出邀請
 ```
 
-Open the dashboard and go to November 2026 to see these tasks. You can type this task format yourself; the Tasks plugin is not required.
+Open the dashboard and go to November 2026 to see these tasks. You can type this task format yourself. If you tick tasks inside the note, also install the Tasks community plugin: it adds `✅` and the date when you tick, so the dashboard knows which week the task was done. Ticking a task in the dashboard's week pop-up adds that date by itself.
 
 See [note names and dates](docs/details.md#note-names-and-dates) for date fallbacks and [task dates](docs/details.md#task-dates) for the full date rules.
 
@@ -168,12 +168,15 @@ See [phone month-view rules](docs/details.md#phone-month-view) for the table, ta
 
 ## Settings
 
-Go to **Settings → Project Dashboard**. There are four sections:
+Go to **Settings → Project Dashboard**. There are five sections:
 
 - **Project notes:** choose the project folder and names to skip.
-- **Categories:** match words in note names to categories. The first matching rule wins; a category picked by hand wins over the rules.
+- **Categories:** add, rename, recolor, or delete your own categories. Any name works, including Chinese. A new install starts with `工作` (work), `學習` (study), `生活` (life), and `其他` (other). Projects that match no rule go into `其他`, which you can rename but not delete.
+- **Category rules:** match words in note names to categories. The first matching rule wins; a category picked by hand wins over the rules.
 - **Dates:** choose the day written when you schedule into a week. You can also count Saturday tasks in the following week.
 - **Calendars:** add calendar names and links, and choose label colors.
+
+![Category settings with a name, a color, and Delete on each row, and Add a category at the bottom](docs/images/settings-categories.png)
 
 Changes save and update the dashboard on their own. See [all settings](docs/details.md#settings) for the full field list and defaults.
 

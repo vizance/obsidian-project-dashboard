@@ -1,4 +1,5 @@
-import { defaultSettings, type PluginData } from '../../../src/core/settings';
+import { LEGACY_CATEGORIES } from '../../../src/core/config';
+import { defaultSettings, LEGACY_CLASSIFICATION_RULES, type PluginData } from '../../../src/core/settings';
 import type { ScanInput } from '../../../src/core/scan';
 
 export const DEMO_TODAY = '2026-11-20';
@@ -125,6 +126,8 @@ export function demoPluginData(): PluginData {
 		categoryOverrides: {},
 		settings: {
 			...defaultSettings(),
+			categories: LEGACY_CATEGORIES.map((category) => ({ ...category })),
+			classificationRules: LEGACY_CLASSIFICATION_RULES.map((rule) => ({ ...rule })),
 			scheduleWeekday: 5,
 			saturdayCountsAsNextWeek: false,
 			calendars: [

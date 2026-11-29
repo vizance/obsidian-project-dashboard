@@ -29,6 +29,7 @@ NAMES = (
     'paused-rows.png',
     'year-2027.png',
     'settings-calendars.png',
+    'settings-categories.png',
     'phone-month-view.png',
 )
 
@@ -121,6 +122,11 @@ def capture():
                     has=page.locator('.setting-item-name', has_text='Calendars')
                 )
 
+            def category_heading():
+                return page.locator('.setting-item-heading').filter(
+                    has=page.locator('.setting-item-name', has_text='Categories')
+                )
+
             def snapshot(name, popover=False, area='dashboard'):
                 if errors:
                     raise RuntimeError('展示頁執行錯誤：' + '; '.join(errors))
@@ -136,6 +142,11 @@ def capture():
                     elements = [calendar_heading().locator('.setting-item-info')]
                     elements += page.locator('.pd-calendar-row').all()
                     elements += [page.get_by_role('button', name='Add a calendar', exact=True)]
+                elif area == 'categories':
+                    page.locator('.setting-item-name', has_text='Categories').hover()
+                    elements = [category_heading().locator('.setting-item-info')]
+                    elements += page.locator('.pd-category-row').all()
+                    elements += [page.get_by_role('button', name='Add a category', exact=True)]
                 elif area == 'help':
                     page.locator('#help-panel [role=tab][aria-selected=true]').hover()
                     elements = [page.locator('#help-panel')]
@@ -349,6 +360,18 @@ def capture():
             assert page.locator('.pd-calendar-row').count() == 2, '行事曆設定數量不符'
             page.locator('button', has_text='Add a calendar').wait_for(state='visible')
             snapshot('settings-calendars.png', area='calendars')
+
+            step = '拍攝分類設定'
+            open_demo(settings=True)
+            heading = category_heading()
+            heading.evaluate('(el) => el.scrollIntoView({block: "start"})')
+            # 截圖範例資料固定在 0.7.0 以前的七類，最後一列是不能刪的「其他」。
+            assert page.locator('.pd-category-row input[type="text"]').evaluate_all(
+                '(inputs) => inputs.map((input) => input.value)'
+            ) == ['企業內訓', '線上課程 / Cohort', '1-on-1 教練', '出版', '業配 / 合作', '生活', '其他'], '分類設定內容不符'
+            assert page.locator('.pd-category-row').last.locator('.clickable-icon').count() == 0, '「其他」不該有刪除按鈕'
+            page.get_by_role('button', name='Add a category', exact=True).wait_for(state='visible')
+            snapshot('settings-categories.png', area='categories')
 
             step = '拍攝手機月視圖'
 

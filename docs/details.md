@@ -293,24 +293,27 @@ Open **Settings → Project Dashboard**. Settings apply without a rebuild.
 
 ### Categories
 
-Rules match words in the project name, top to bottom. **The first match wins.** Keep a longer phrase above one it contains, such as `企業內訓` above `內訓`. No match means `其他` (other). A manual choice wins over the rules.
+Each project goes into one category. Each row has a name (`Category name`, any text, Chinese allowed), a `Color` picker, and `Delete`. The last row is always `其他` (other): projects that match no rule go there. You can rename it and change its color, but it has no `Delete`.
 
-Each rule has text, a category menu, `Move up`, `Move down`, and `Delete`. `Add a rule` adds an empty rule under `其他`. It survives saving and has no effect until text is entered. Removing all rules leaves all projects automatic under `其他`, unless manually assigned.
+`Add a category` adds an empty row right above `其他`. It gets the next default color by its position: blue, green, orange, purple, teal, pink, then repeat. The defaults avoid red, which marks overdue work. A row with an empty name shows as `分類 N` (category N), where N is its position. Typing a name or picking a color saves after a 400 ms pause and updates open dashboards: the legend, row colors, and the category menus on each row.
 
-| Default rule, in order | Category |
+Renaming a category or changing its color keeps its rules and the projects you picked by hand. `Delete` removes the category and every rule that points to it, in one save. Projects you picked by hand into it go back to the rules. If it was pinned in the legend, nothing is pinned.
+
+A new install starts with `工作` (work), `學習` (study), `生活` (life), and `其他`. If you used the plugin before version 0.7.0, you keep the seven categories you had, with the same names, colors, and rules: `企業內訓`, `線上課程 / Cohort`, `1-on-1 教練`, `出版`, `業配 / 合作`, `生活`, and `其他`.
+
+### Category rules
+
+Rules match words in the project name, top to bottom. **The first match wins.** Keep a longer phrase above one it contains, such as `線上課程` above `課程`. No match means the last category, `其他`. A manual choice wins over the rules.
+
+Each rule has text, a menu of your categories, `Move up`, `Move down`, and `Delete`. `Add a rule` adds an empty rule under `其他`. It survives saving and has no effect until text is entered. Removing all rules leaves all projects automatic under `其他`, unless manually assigned. A renamed category shows its new name in these menus the next time the settings are opened.
+
+| Default rule for a new install, in order | Category |
 | --- | --- |
-| `企業內訓` | `企業內訓` |
-| `內訓` | `企業內訓` |
-| `線上課程` | `線上課程 / Cohort` |
-| `課程` | `線上課程 / Cohort` |
-| `出版` | `出版` |
-| `教練` | `1-on-1 教練` |
-| `諮詢` | `1-on-1 教練` |
-| `業配` | `業配 / 合作` |
-| `合作` | `業配 / 合作` |
+| `工作` | `工作` |
+| `學習` | `學習` |
 | `生活` | `生活` |
 
-The seven category labels and their chart colors are built in; the settings change matching rules, not those labels or colors.
+If you used the plugin before version 0.7.0, your rules stay as they were. Unchanged earlier settings have these ten rules, in order: `企業內訓` and `內訓` → `企業內訓`; `線上課程` and `課程` → `線上課程 / Cohort`; `出版` → `出版`; `教練` and `諮詢` → `1-on-1 教練`; `業配` and `合作` → `業配 / 合作`; `生活` → `生活`.
 
 ### Dates
 
@@ -343,7 +346,7 @@ There are three tabs. Each time help opens it selects the current view's tab. Cl
 
 The active tab has bold text and a colored underline. Long content scrolls inside the panel.
 
-Projects sort by category priority, then by start date within each category. The default category order is corporate training, online course, coaching, publishing, sponsorship, life, and other. Click a legend item to bring that category to the top; click again to unpin. Drag legend items to change category priority. Only one category can be pinned at a time.
+Projects sort by category priority, then by start date within each category. The default category order is the order in the `Categories` settings. Click a legend item to bring that category to the top; click again to unpin. Drag legend items to change category priority. Only one category can be pinned at a time.
 
 Drag the right edge of the project column to resize it. The default is 280 pixels, with a range of 120–600 pixels. The width is shared by the year and month views.
 

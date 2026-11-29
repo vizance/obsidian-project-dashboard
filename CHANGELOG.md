@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 — Unreleased
+
+You can now make your own categories. Go to **Settings → Project Dashboard → Categories** to add, rename, recolor, or delete them. Any name works, including Chinese. The last category, `其他` (other), holds the projects that match no rule. You can rename it, but you can't delete it. `Add a category` adds a row right above `其他` with the next default color. Renaming a category or changing its color keeps its rules and the projects you picked by hand. After the change is saved, open dashboards update the legend, row colors, and category menus.
+
+`Delete` removes the category and its rules in one save. Projects you picked by hand into it go back to the rules.
+
+The rules that match words in note names now have their own section, `Category rules`. Their menus list your categories.
+
+If you used an earlier version, nothing changes: you keep the same seven categories, with the same names, colors, and rules. A new install starts with `工作` (work), `學習` (study), `生活` (life), and `其他`, plus one rule for each of the first three.
+
+現在可以自己建立分類。到「設定 → Project Dashboard → Categories」新增、改名、改色或刪除分類，名稱可以用中文。最後一類 `其他` 收沒有符合任何規則的專案。它可以改名，但不能刪。按 `Add a category` 會在 `其他` 上面加一列，顏色自動換下一個預設色。改名或改色不影響這一類的規則，也不影響你手動指定的專案。存檔後，開著的儀表板會更新圖例、列的顏色和分類選單。
+
+按 `Delete` 會在同一次存檔裡刪掉這一類和它的規則，手動指定到這一類的專案改回照規則分類。
+
+依檔名文字分類的規則移到自己的區塊 `Category rules`，選單列出你的分類。
+
+已經在用的人升級後不會有任何改變，原本的七類、名稱、顏色和規則都保留。第一次安裝時有 `工作`、`學習`、`生活`、`其他` 四類，前三類各有一條規則。
+
 ## 0.6.0 — 2026-11-28
 
 You can now install Project Dashboard on a phone and plan with the same month table as on a computer. Each project has a row, so you can compare projects across weeks. Open the dashboard to see the month of today's week, with the table scrolled to this week and its heading marked `本週` (this week). Hold the phone upright and swipe to see more weeks, with project names fixed on the left. Week headings and month controls stay at the top as you scroll down. The name column hides a leading `P-date` code; pop-up titles keep the full name. Turn it sideways to see the whole month when there is enough room. Change months, show paused projects, tap cells to tick or move tasks, pick undated tasks, or add new ones. Tap a `還沒排` count to put a task into a week. Project names and `↗` open the note in the same tab; Obsidian's back control returns to this month's dashboard, scrolled to this week.

@@ -572,6 +572,10 @@
 }
 .pd-calendar-row .pd-calendar-error[hidden] { display: none; }
 
+.pd-category-row .setting-item-info { display: none; }
+.pd-category-row .setting-item-control { justify-content: flex-start; flex-wrap: wrap; }
+.pd-category-row .setting-item-control > input[type="text"] { flex: 1 1 8em; min-width: 0; }
+
 /* 表格自己上下左右捲，控制列才能一直留在分頁上方。 */
 .project-dashboard.pd-phone { display: flex; flex-direction: column; overflow: hidden; }
 .pd-phone #chart { flex: 1 1 auto; min-height: 0; overflow: auto; cursor: pointer; }

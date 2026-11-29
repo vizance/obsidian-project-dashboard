@@ -1,5 +1,6 @@
-import { CATEGORIES } from './core/config';
+import type { CategorySetting } from './core/config';
 import type { ProjectRecord, ProjectStatus } from './core/scan';
+import { categoryDisplayName } from './core/settings';
 
 // 專案欄由年視圖與月視圖共用。拖拉欄寬、編輯分類、點專案名稱開筆記都是掛在
 // `#chart` 上的委派事件（view.ts 的 registerInteractions），所以兩個視圖只要畫出
@@ -20,6 +21,7 @@ export function renderProjectHeadCell(
 	tr: HTMLTableRowElement,
 	project: ProjectRecord,
 	categoryOrder: string[],
+	categories: readonly CategorySetting[],
 	displayName = project.name,
 ): HTMLTableCellElement {
 	if (project.status === 'pending') tr.addClass('status-pending');
@@ -50,9 +52,10 @@ export function renderProjectHeadCell(
 	});
 	select.createEl('option', { attr: { value: '__auto__' }, text: '自動（清除覆寫）' });
 	for (const key of categoryOrder) {
-		const category = CATEGORIES[key];
+		const index = categories.findIndex((category) => category.id === key);
+		const category = categories[index];
 		if (!category) continue;
-		const option = select.createEl('option', { attr: { value: key }, text: category.label });
+		const option = select.createEl('option', { attr: { value: key }, text: categoryDisplayName(category, index + 1) });
 		if (key === project.category) option.selected = true;
 	}
 

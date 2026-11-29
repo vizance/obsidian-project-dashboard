@@ -1,5 +1,3 @@
-const DEFAULT_CATEGORY_ORDER = ['corporate', 'online_course', 'coaching', 'publishing', 'sponsorship', 'life', 'other'];
-
 const PROJ_COL_MIN = 120;
 const PROJ_COL_MAX = 600;
 const PROJ_COL_DEFAULT = 280;
@@ -25,7 +23,7 @@ export function parseCategoryOrder(raw: string | null, categoryKeys: string[]): 
 	} catch {
 		stored = null;
 	}
-	const base = stored && stored.length ? stored : DEFAULT_CATEGORY_ORDER;
+	const base = stored && stored.length ? stored : categoryKeys;
 	const filtered = base.filter((k) => categoryKeys.includes(k));
 	const missing = categoryKeys.filter((k) => !filtered.includes(k));
 	return [...filtered, ...missing];

@@ -1,4 +1,4 @@
-import { CATEGORY_KEYS } from './config';
+import { DEFAULT_CATEGORIES, LEGACY_CATEGORIES, OTHER_CATEGORY_ID, type CategorySetting } from './config';
 
 // 一條分類規則：專案名稱包含 `text` 就歸到 `category`。
 export interface ClassificationRule {
@@ -53,6 +53,7 @@ export function calendarLinkPlaceholder(secretId: string, storedValue: string | 
 
 export interface DashboardSettings {
 	projectFolder: string;
+	categories: CategorySetting[];
 	classificationRules: ClassificationRule[];
 	excludedProjects: string[];
 	// 1（星期一）到 7（星期日）的整數。
@@ -71,7 +72,7 @@ export const DEFAULT_SCHEDULE_WEEKDAY = 5;
 
 // 十條預設分類規則，順序就是比對順序：較長的詞排在包含它的短詞之前，
 // 「企業內訓」才不會先被「內訓」吃掉（兩者同分類，但順序規則要看得出來）。
-export const DEFAULT_CLASSIFICATION_RULES: readonly ClassificationRule[] = [
+export const LEGACY_CLASSIFICATION_RULES: readonly ClassificationRule[] = [
 	{ text: '企業內訓', category: 'corporate' },
 	{ text: '內訓', category: 'corporate' },
 	{ text: '線上課程', category: 'online_course' },
@@ -84,11 +85,18 @@ export const DEFAULT_CLASSIFICATION_RULES: readonly ClassificationRule[] = [
 	{ text: '生活', category: 'life' },
 ];
 
+export const DEFAULT_CLASSIFICATION_RULES: readonly ClassificationRule[] = [
+	{ text: '工作', category: 'work' },
+	{ text: '學習', category: 'study' },
+	{ text: '生活', category: 'life' },
+];
+
 // 工廠函式而不是常數：每次都給一份新的陣列與新的規則物件，呼叫端改到回傳值時
 // 不會連預設值一起改掉（Object.assign 共用參照的問題）。
 export function defaultSettings(): DashboardSettings {
 	return {
 		projectFolder: DEFAULT_PROJECT_FOLDER,
+		categories: DEFAULT_CATEGORIES.map((category) => ({ ...category })),
 		classificationRules: DEFAULT_CLASSIFICATION_RULES.map((r) => ({ ...r })),
 		excludedProjects: [],
 		scheduleWeekday: DEFAULT_SCHEDULE_WEEKDAY,
@@ -105,14 +113,99 @@ function normalizeProjectFolder(raw: unknown): string {
 	return folder === '' ? DEFAULT_PROJECT_FOLDER : folder;
 }
 
-function normalizeClassificationRules(raw: unknown): ClassificationRule[] {
-	if (!Array.isArray(raw)) return DEFAULT_CLASSIFICATION_RULES.map((r) => ({ ...r }));
-	const rules: ClassificationRule[] = [];
+export function categoryDisplayName(category: CategorySetting, position: number): string {
+	return category.name.trim() || (category.id === OTHER_CATEGORY_ID ? '其他' : `分類 ${position}`);
+}
+
+export function defaultCategoryColor(position: number): string {
+	return defaultCalendarColor(position);
+}
+
+function normalizeCategoryColor(color: unknown, position: number): string {
+	return typeof color === 'string' && color.length === 7 && /^#[0-9a-f]{6}$/i.test(color)
+		? color.toLowerCase()
+		: defaultCategoryColor(position);
+}
+
+function normalizeCategories(raw: unknown): CategorySetting[] {
+	if (!Array.isArray(raw)) return LEGACY_CATEGORIES.map((category) => ({ ...category }));
+	const categories: CategorySetting[] = [];
+	const ids = new Set<string>();
 	for (const entry of raw) {
+		if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+		const { id, name, color } = entry as { id?: unknown; name?: unknown; color?: unknown };
+		if (typeof id !== 'string' || id.trim() === '' || ids.has(id)) continue;
+		ids.add(id);
+		categories.push({
+			id,
+			name: typeof name === 'string' ? name.trim() : '',
+			color: normalizeCategoryColor(color, categories.length + 1),
+		});
+	}
+	const other = categories.find((category) => category.id === OTHER_CATEGORY_ID)
+		?? { id: OTHER_CATEGORY_ID, name: '其他', color: '#6b7280' };
+	return [...categories.filter((category) => category.id !== OTHER_CATEGORY_ID), other];
+}
+
+export function generateCategoryId(usedIds: readonly string[], random: () => number = Math.random): string {
+	const used = new Set(usedIds);
+	const characters = 'abcdefghijklmnopqrstuvwxyz0123456789';
+	let id: string;
+	do {
+		id = 'category-';
+		for (let i = 0; i < 8; i++) {
+			id += characters.charAt(Math.floor(random() * characters.length));
+		}
+	} while (used.has(id));
+	return id;
+}
+
+export function addCategory(categories: readonly CategorySetting[], random: () => number = Math.random): CategorySetting[] {
+	const next = categories.map((category) => ({ ...category }));
+	const otherIndex = next.findIndex((category) => category.id === OTHER_CATEGORY_ID);
+	const index = otherIndex === -1 ? next.length : otherIndex;
+	next.splice(index, 0, {
+		id: generateCategoryId(categories.map((category) => category.id), random),
+		name: '',
+		color: defaultCategoryColor(index + 1),
+	});
+	return next;
+}
+
+export function replaceCategory(
+	categories: readonly CategorySetting[],
+	index: number,
+	patch: Partial<Pick<CategorySetting, 'name' | 'color'>>,
+): CategorySetting[] {
+	return categories.map((category, i) => ({
+		...category,
+		...(i === index && patch.name !== undefined ? { name: patch.name } : {}),
+		...(i === index && patch.color !== undefined ? { color: patch.color } : {}),
+	}));
+}
+
+export function removeCategory(
+	settings: DashboardSettings,
+	id: string,
+): Pick<DashboardSettings, 'categories' | 'classificationRules'> {
+	return {
+		categories: settings.categories
+			.filter((category) => id === OTHER_CATEGORY_ID || category.id !== id)
+			.map((category) => ({ ...category })),
+		classificationRules: settings.classificationRules
+			.filter((rule) => id === OTHER_CATEGORY_ID || rule.category !== id)
+			.map((rule) => ({ ...rule })),
+	};
+}
+
+function normalizeClassificationRules(raw: unknown, categoryIds: readonly string[]): ClassificationRule[] {
+	const entries = Array.isArray(raw) ? raw : LEGACY_CLASSIFICATION_RULES;
+	const rules: ClassificationRule[] = [];
+	for (const entry of entries) {
 		if (typeof entry !== 'object' || entry === null) continue;
 		const { text, category } = entry as { text?: unknown; category?: unknown };
 		if (typeof text !== 'string') continue;
-		if (typeof category !== 'string' || !CATEGORY_KEYS.includes(category)) continue;
+		if (typeof category !== 'string' || !categoryIds.includes(category)) continue;
 		// 文字空白的規則照樣留著：剛按「新增分類規則」還沒打字的那一列，存檔後
 		// 不能消失，否則設定頁的列與存起來的清單會對不上。分類時再跳過它。
 		rules.push({ text: text.trim(), category });
@@ -158,9 +251,11 @@ function normalizeScheduleWeekday(raw: unknown): number {
 // 每個欄位各自檢查：一個欄位壞掉只換成該欄位的預設值，其他設定照舊。
 export function normalizeSettings(raw: unknown): DashboardSettings {
 	const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+	const categories = normalizeCategories(source.categories);
 	return {
 		projectFolder: normalizeProjectFolder(source.projectFolder),
-		classificationRules: normalizeClassificationRules(source.classificationRules),
+		categories,
+		classificationRules: normalizeClassificationRules(source.classificationRules, categories.map((category) => category.id)),
 		excludedProjects: normalizeExcludedProjects(source.excludedProjects),
 		scheduleWeekday: normalizeScheduleWeekday(source.scheduleWeekday),
 		saturdayCountsAsNextWeek: typeof source.saturdayCountsAsNextWeek === 'boolean'
@@ -244,6 +339,10 @@ function isPlainStringRecord(value: unknown): value is Record<string, string> {
 }
 
 export function normalizePluginData(raw: unknown): PluginData {
+	// 只有完全沒有資料才算新安裝，曾存過手動分類的使用者也要沿用舊分類。
+	if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+		return { categoryOverrides: {}, settings: defaultSettings() };
+	}
 	const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
 	const overrides = source.categoryOverrides;
 	return {

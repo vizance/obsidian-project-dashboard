@@ -1,5 +1,4 @@
 import { ItemView, MarkdownView, Notice, Platform, Scope, TFile, type WorkspaceLeaf } from 'obsidian';
-import { CATEGORIES, CATEGORY_KEYS } from './core/config';
 import type { Cell } from './core/cells';
 import { calendarLabel, calendarStatusLine, monthEventRange } from './core/calendar-row';
 import { eventLineText, occurrencesForWeek, occurrencesInRange, type EventOccurrence } from './core/calendar';
@@ -34,7 +33,7 @@ import {
 	unscheduledTasks,
 	type TaskLine,
 } from './core/task-lines';
-import type { DashboardSettings } from './core/settings';
+import { categoryDisplayName, type DashboardSettings } from './core/settings';
 import { buildWeeks, groupMonths, groupQuarters, todayLocal, todayWeekIndex, type WeekInfo } from './core/weeks';
 import type ProjectDashboardPlugin from './main';
 import { MonthView, type CalendarRowData } from './month-view';
@@ -227,6 +226,7 @@ export class ProjectDashboardView extends ItemView {
 		// 分頁不用重開（dashboard-settings：Settings changes apply to open dashboards）。
 		this.unsubscribeStore = this.plugin.store.subscribe((reason) => {
 			if (reason !== 'settings-saved' && reason !== 'reloaded') return;
+			this.loadCategoryPreferences();
 			void this.handleExternalChange();
 		});
 	}
@@ -326,8 +326,7 @@ export class ProjectDashboardView extends ItemView {
 		// 期間不存進偏好，分頁開啟時一律從今年或本月開始。
 		this.shownYear = Number(this.today.slice(0, 4));
 		this.shownMonth = monthOfDate(this.today);
-		this.categoryOrder = parseCategoryOrder(this.readLocalStorage('dashboard.categoryOrder'), CATEGORY_KEYS);
-		this.pinnedCategory = parsePinnedCategory(this.readLocalStorage('dashboard.pinnedCategory'), CATEGORY_KEYS);
+		this.loadCategoryPreferences();
 		this.projColWidth = this.layout === 'phone' ? 96 : parseProjColWidth(this.readLocalStorage('dashboard.projColWidth'));
 
 		if (this.layout === 'phone') return;
@@ -340,6 +339,13 @@ export class ProjectDashboardView extends ItemView {
 			this.writeLocalStorage('dashboard.helpFirstSeen', 'true');
 			this.writeLocalStorage('dashboard.helpPanelOpen', 'true');
 		}
+	}
+
+	private loadCategoryPreferences(): void {
+		const categoryIds = this.settings.categories.map((category) => category.id);
+		// 分類被刪除或新增時只整理畫面上的偏好，使用者下次拖拉或置頂才寫回。
+		this.categoryOrder = parseCategoryOrder(this.readLocalStorage('dashboard.categoryOrder'), categoryIds);
+		this.pinnedCategory = parsePinnedCategory(this.readLocalStorage('dashboard.pinnedCategory'), categoryIds);
 	}
 
 	private buildLayout(): void {
@@ -923,6 +929,9 @@ export class ProjectDashboardView extends ItemView {
 				if (dropTargetEl) dropTargetEl.classList.remove('drop-target');
 
 				if (!dragging) {
+					// 按下到放開之間，別台裝置同步過來的設定可能已經刪掉這一類；那就不置頂，
+					// 免得把不存在的分類寫進偏好、蓋掉原本有效的置頂。
+					if (!this.categoryOrder.includes(draggedKey)) return;
 					this.pinnedCategory = this.pinnedCategory === draggedKey ? null : draggedKey;
 					this.writeLocalStorage('dashboard.pinnedCategory', JSON.stringify(this.pinnedCategory));
 					this.render();
@@ -992,7 +1001,7 @@ export class ProjectDashboardView extends ItemView {
 		const project = select.dataset.project;
 		if (!project) return;
 		const category = select.value === '__auto__' ? null : select.value;
-		const result = applyCategoryOverride(this.plugin.store.data.categoryOverrides, project, category, CATEGORY_KEYS);
+		const result = applyCategoryOverride(this.plugin.store.data.categoryOverrides, project, category, this.settings.categories.map((entry) => entry.id));
 		if (!result.ok) return;
 
 		try {
@@ -1562,7 +1571,8 @@ export class ProjectDashboardView extends ItemView {
 	private renderLegend(): void {
 		this.legendEl.empty();
 		for (const key of this.categoryOrder) {
-			const category = CATEGORIES[key];
+			const index = this.settings.categories.findIndex((category) => category.id === key);
+			const category = this.settings.categories[index];
 			if (!category) continue;
 			const item = this.legendEl.createDiv({
 				cls: ['legend-item', this.pinnedCategory === key ? 'active' : ''].filter(Boolean).join(' '),
@@ -1571,7 +1581,7 @@ export class ProjectDashboardView extends ItemView {
 			item.dataset.category = key;
 			const swatch = item.createSpan({ cls: 'legend-swatch' });
 			swatch.setCssProps({ '--pd-cat-color': category.color });
-			item.appendText(category.label);
+			item.appendText(categoryDisplayName(category, index + 1));
 		}
 	}
 
@@ -1726,7 +1736,7 @@ export class ProjectDashboardView extends ItemView {
 		todayIdx: number,
 		columns: YearColumn[],
 	): void {
-		renderProjectHeadCell(tr, project, this.categoryOrder);
+		renderProjectHeadCell(tr, project, this.categoryOrder, this.settings.categories);
 		this.renderYearRowCells(tr, weeks, columns, todayIdx, project);
 	}
 

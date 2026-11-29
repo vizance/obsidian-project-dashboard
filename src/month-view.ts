@@ -1,4 +1,5 @@
 import type { Cell } from './core/cells';
+import type { CategorySetting } from './core/config';
 import type { CalendarStatusLine } from './core/calendar-row';
 import { monthViewCells } from './core/cells';
 import { monthCellTaskLines, unscheduledSummary } from './core/months';
@@ -35,7 +36,7 @@ export interface MonthViewHost {
 	projects(): ProjectRecord[];
 	// 顯示中的月份有哪幾週（weeksOfMonth 的結果），可以是任何一年的月份。
 	weeks(): WeekInfo[];
-	settings(): WeekRules;
+	settings(): WeekRules & { categories?: readonly CategorySetting[] };
 	today(): string;
 	categoryOrder(): string[];
 	// General 列要畫的資料；沒有任何行事曆設鑰匙時回傳 null，這一列就不存在
@@ -89,7 +90,7 @@ export class MonthView {
 			const tr = tbody.createEl('tr');
 			const displayName = this.options.phone ? shortProjectName(project.name) : project.name;
 			try {
-				renderProjectHeadCell(tr, project, this.host.categoryOrder(), displayName);
+				renderProjectHeadCell(tr, project, this.host.categoryOrder(), this.host.settings().categories ?? [], displayName);
 
 				const stateCls = projectStateClass(project);
 				const cells = monthViewCells(project, weeks, settings);
